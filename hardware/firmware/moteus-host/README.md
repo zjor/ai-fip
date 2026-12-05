@@ -84,21 +84,31 @@ fixture stopped the reaction wheel with fault 103.
 
 ### Wheel motion on the pendulum
 
-Both scripts run on the Pi from the same directory (`wheel_swing.py` imports
-`wheel_nudge.py`). The pendulum hangs down and is free to swing. Run with
-`--dry-run` first. Aborts: torque cap, 0.1 s watchdog, fault, wheel speed, and
-body rotation from the start (quaternion angle; Euler roll is unusable because
-the board sits near pitch 90°, where roll and yaw merge).
+The scripts run on the Pi from the same directory (`wheel_swing.py` and
+`swing_damp.py` import `wheel_nudge.py`). The pendulum hangs down and is free
+to swing. Run with `--dry-run` first. Aborts: torque cap, 0.1 s watchdog,
+fault, wheel speed, and body rotation from the start (quaternion angle).
 
 ```shell
 sudo .venv/bin/python tools/wheel_nudge.py --speed 1 --accel 2 --hold 0.3
 sudo .venv/bin/python tools/wheel_swing.py --amp 0.6 --max-torque 0.10 --cycles 10
+sudo .venv/bin/python tools/wheel_swing.py --freq 1.2 --amp 0.6 --max-torque 0.10 --cycles 10 --coast 20 --hold
+sudo .venv/bin/python tools/swing_damp.py --kd 0.05 --duration 40
 ```
 
 `wheel_nudge.py` ramps the wheel to a set speed and back. `wheel_swing.py`
 drives the wheel velocity as a sine at the pendulum's natural frequency
 (default 1.42 Hz, measured), then logs the free swing. With the command above
-the swing grows to about 22° with a peak torque of 0.048 Nm.
+the swing grows to about 22° with a peak torque of 0.048 Nm (2026-11-22).
+`--hold` keeps the wheel in position mode during the free swing instead of
+stopping it, so the body and the wheel swing as one rigid body; compare with a
+run without it to separate pivot friction from wheel-path losses.
+
+`swing_damp.py` damps a hand nudge with the wheel in torque mode:
+τ = k_d·(gyro x) − k_w·(wheel speed). The sign assumes the 2026-12-05 board
+mount (flat, upside down, swing on gyro x). At k_d = 0.05 Nm·s/rad the damping
+ratio is about 0.30 (passive 0.03–0.05); a nudge of about 17° stops in 1–2
+half-cycles. `--kd 0` logs a passive swing.
 
 IMU check, from a venv with `moteus-pi3hat` installed (run with `sudo`):
 

@@ -12,6 +12,11 @@ moteus caps it at --max-torque. Wheel position is not checked: the moteus
 position bounds (servopos.position_min/max) are nan on this build.
 After the drive: 0.3 s at 0 rev/s, set_stop(), then --coast s of query-only
 logging while the pendulum swings freely.
+With --hold the wheel is held at its position after the settle phase instead
+(position mode, same torque cap and aborts) for the --coast s, so the body and
+the wheel swing as one rigid body; set_stop() follows. Comparing the decay and
+the frequency with a free-wheel run separates pivot friction from wheel-path
+losses, and (f_free/f_hold)^2 = (I_p + I_w)/I_p.
 
 Default f = 1.42 Hz: measured free swing of the hanging pendulum on
 2026-11-22 (gyro z, period 0.704 s, wheel axis 13.5 cm from the pivot). The
@@ -70,7 +75,7 @@ async def main(args):
           f"velocity {v[R.VELOCITY]:.3f} rev/s, {v[R.VOLTAGE]:.1f} V, {v[R.TEMPERATURE]:.0f} C")
     print(f"plan: wheel velocity -{args.amp} * sin(2 pi {args.freq} t), {args.cycles} cycles "
           f"({drive_s:.1f} s), reaction torque ~{torque_est:.3f} Nm (cap {args.max_torque}), "
-          f"then stop and "
+          f"then {'hold the wheel and' if args.hold else 'stop and'} "
           f"log {args.coast} s of free swing; abort at tilt > {args.abort_tilt} deg")
 
     if v[R.FAULT] != 0 or abs(v[R.VELOCITY]) > 0.1:
@@ -97,16 +102,23 @@ async def main(args):
         await asyncio.sleep(max(0.0, PERIOD_S - (time.perf_counter() - start - rows[-1][0])))
 
     result = 0
+    hold = {"position": math.nan}
+    phases = [("drive", drive_s, lambda t: velocity_cmd(args, t)),
+              ("settle", SETTLE_S, lambda t: 0.0)]
+    if args.hold:
+        phases.append(("hold", args.coast, lambda t: 0.0))
     try:
-        for phase, duration, cmd_fn in (("drive", drive_s, lambda t: velocity_cmd(args, t)),
-                                        ("settle", SETTLE_S, lambda t: 0.0)):
+        for phase, duration, cmd_fn in phases:
             t0 = time.perf_counter()
             while (tp := time.perf_counter() - t0) < duration:
                 cmd = cmd_fn(tp)
                 r = await controller.set_position(
-                    position=math.nan, velocity=cmd, maximum_torque=args.max_torque,
+                    position=hold["position"] if phase == "hold" else math.nan,
+                    velocity=cmd, maximum_torque=args.max_torque,
                     watchdog_timeout=WATCHDOG_S, query=True)
                 rv = r.values
+                if phase == "settle":
+                    hold["position"] = rv[R.POSITION]
                 tilt = await log(phase, cmd, rv)
                 if rv[R.FAULT] != 0:
                     raise Abort(f"fault {rv[R.FAULT]}")
@@ -122,7 +134,7 @@ async def main(args):
         await controller.set_stop()
 
     t0 = time.perf_counter()
-    while time.perf_counter() - t0 < args.coast:
+    while not args.hold and time.perf_counter() - t0 < args.coast:
         r = await controller.query()
         await log("coast", 0.0, r.values)
         await pace()
@@ -134,7 +146,7 @@ async def main(args):
         w = csv.writer(f)
         w.writerow(FIELDS)
         w.writerows(rows)
-    drive = [r for r in rows if r[1] != "coast"]
+    drive = [r for r in rows if r[1] in ("drive", "settle")]
     print(f"log: {args.out} ({len(rows)} rows)")
     if drive:
         print(f"drive: peak |velocity| {max(abs(r[6]) for r in drive):.2f} rev/s, "
@@ -156,5 +168,7 @@ if __name__ == "__main__":
     p.add_argument("--abort-speed", type=float, default=1.0, help="rev/s")
     p.add_argument("--abort-tilt", type=float, default=30.0, help="deg, body rotation from start")
     p.add_argument("--out", default=f"/tmp/wheel_swing-{time.strftime('%Y%m%d-%H%M%S')}.csv")
+    p.add_argument("--hold", action="store_true",
+                   help="hold the wheel position during the free swing instead of stopping")
     p.add_argument("--dry-run", action="store_true")
     sys.exit(asyncio.run(main(p.parse_args())))
