@@ -45,6 +45,20 @@ The Pi is reachable over mDNS on the local network:
 ssh zjor@ai-fip-rpi.local
 ```
 
+### Shut down
+
+1. Stop any running moteus script with Ctrl+C, so the wheel is not left
+   under a command.
+2. Shut down the Pi, on the Pi or from the laptop:
+
+   ```shell
+   sudo poweroff
+   ssh zjor@ai-fip-rpi.local sudo poweroff
+   ```
+
+3. Wait until the green ACT LED stops blinking (about 10 s), then remove
+   power. Cutting power earlier can corrupt the SD card.
+
 ### moteus over the pi3hat
 
 The moteus (CAN ID 1) is cabled to pi3hat port **JC1**, which is CAN bus 1.
