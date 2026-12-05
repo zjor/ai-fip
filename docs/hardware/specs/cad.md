@@ -194,8 +194,8 @@ its STL and combines them with catalogue hardware masses. Rendered on
 | beam | 64 g | 36 | 0.02 |
 | axle, collars, clamp screws (estimate) | 60 g | 0 | 0 |
 | 4S pack | 120 g | 0 | 0 |
-| RPi 4 + pi3hat + standoffs (estimate) | 85 g | 0 | 0 |
-| **total** | **0.800 kg** | l_c = 0.149 m | **G = 1.17 Nm** |
+| RPi 4 + pi3hat + standoffs (weighed 2026-12-05) | 91 g | 0 | 0 |
+| **total** | **0.806 kg** | l_c = 0.148 m | **G = 1.17 Nm** |
 
 I_p = 0.030 kg m² (beam as a slender rod, everything else as point masses),
 I_w = 0.0027 kg m² with 8 bolts (10 bolts give 0.0030). This sits between the

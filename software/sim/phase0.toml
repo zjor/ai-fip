@@ -8,8 +8,10 @@
 # masses; -10 % / +10 % covers print density, screws and cable.
 # Measured 2026-11-14: mj5208 + r4.11 + devkit bracket weighed 235.2 g as one
 # unit (CAD had 212 g without the bracket), taken at the motor axis, 250 mm.
-total_mass_kg = [0.7197, 0.7997, 0.8797]
-center_of_mass_m = [0.1340, 0.1489, 0.1638]
+# Measured 2026-12-05 (PNDLM-16): RPi 4 + pi3hat + standoffs 91 g (CAD
+# estimate 85 g), at the pivot, so G and I_p do not change.
+total_mass_kg = [0.7251, 0.8057, 0.8863]
+center_of_mass_m = [0.1330, 0.1478, 0.1626]
 # Pendulum body inertia about the pivot, wheel counted as a point mass
 # (wheel spin inertia is the separate state below).
 pivot_inertia_kg_m2 = [0.02729, 0.03032, 0.03335]
